@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>漢字錬金術 - Kanji Alchemy</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Georgia", serif;
+        background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+        color: #fff;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      .game-header {
+        text-align: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.3);
+        border-bottom: 2px solid #ffd700;
+      }
+
+      .game-title {
+        font-size: 2.5rem;
+        color: #ffd700;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        margin-bottom: 10px;
+      }
+
+      .game-subtitle {
+        font-size: 1rem;
+        color: #add8e6;
+        opacity: 0.8;
+      }
+
+      .game-container {
+        display: grid;
+        grid-template-columns: 1fr 350px;
+        gap: 20px;
+        padding: 20px;
+        min-height: calc(100vh - 120px);
+      }
+
+      .elements-panel {
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 15px;
+        padding: 20px;
+        border: 2px solid #4a90e2;
+        max-height: calc(100vh - 160px);
+        overflow-y: auto;
+      }
+
+      .elements-title {
+        font-size: 1.3rem;
+        color: #4a90e2;
+        margin-bottom: 15px;
+        text-align: center;
+        position: sticky;
+        top: 0;
+        background: rgba(0, 0, 0, 0.4);
+        padding: 10px 0;
+        z-index: 10;
+      }
+
+      .element-section {
+        margin-bottom: 20px;
+      }
+
+      .element-header {
+        font-size: 1rem;
+        margin-bottom: 10px;
+        padding: 5px 10px;
+        border-radius: 5px;
+        text-align: center;
+      }
+
+      .nature-header {
+        background: rgba(34, 139, 34, 0.3);
+        color: #22c55e;
+      }
+      .human-header {
+        background: rgba(244, 114, 182, 0.3);
+        color: #f472b6;
+      }
+      .time-header {
+        background: rgba(255, 193, 7, 0.3);
+        color: #fbbf24;
+      }
+      .objects-header {
+        background: rgba(156, 163, 175, 0.3);
+        color: #9ca3af;
+      }
+      .food-header {
+        background: rgba(251, 146, 60, 0.3);
+        color: #fb923c;
+      }
+
+      .element-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+        gap: 10px;
+      }
+
+      .kanji-element {
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid #ffd700;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        cursor: grab;
+        transition: all 0.3s ease;
+        user-select: none;
+        position: relative;
+      }
+
+      .kanji-element:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .kanji-element:active {
+        cursor: grabbing;
+      }
+
+      .kanji-element.discovered {
+        background: rgba(0, 255, 127, 0.2);
+        border-color: #00ff7f;
+      }
+
+      .alchemy-workspace {
+        background: rgba(0, 0, 0, 0.6);
+        border-radius: 15px;
+        padding: 20px;
+        border: 3px dashed #ffd700;
+        min-height: calc(100vh - 160px);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .combination-area {
+        display: flex;
+        gap: 30px;
+        align-items: center;
+        margin-bottom: 30px;
+      }
+
+      .drop-zone {
+        width: 100px;
+        height: 100px;
+        border: 3px dashed #4a90e2;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        background: rgba(74, 144, 226, 0.1);
+        transition: all 0.3s ease;
+      }
+
+      .drop-zone.drag-over {
+        border-color: #ffd700;
+        background: rgba(255, 215, 0, 0.2);
+        transform: scale(1.05);
+      }
+
+      .plus-sign {
+        font-size: 2rem;
+        color: #ffd700;
+        font-weight: bold;
+      }
+
+      .combine-button {
+        background: linear-gradient(45deg, #ffd700, #ffa500);
+        border: none;
+        padding: 15px 30px;
+        border-radius: 25px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #000;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-bottom: 20px;
+      }
+
+      .combine-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+      }
+
+      .combine-button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .result-area {
+        min-height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+      }
+
+      .result-kanji {
+        font-size: 4rem;
+        color: #00ff7f;
+        text-shadow: 0 0 10px rgba(0, 255, 127, 0.5);
+        margin-bottom: 15px;
+      }
+
+      .result-meaning {
+        font-size: 1rem;
+        color: #add8e6;
+        text-align: center;
+      }
+
+      .discovered-panel {
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 15px;
+        padding: 20px;
+        border: 2px solid #00ff7f;
+      }
+
+      .discovered-title {
+        font-size: 1.3rem;
+        color: #00ff7f;
+        margin-bottom: 15px;
+        text-align: center;
+      }
+
+      .discovered-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+        gap: 8px;
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .discovered-kanji {
+        width: 50px;
+        height: 50px;
+        background: rgba(0, 255, 127, 0.1);
+        border: 1px solid #00ff7f;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        position: relative;
+        cursor: pointer;
+      }
+
+      .discovered-kanji:hover::after {
+        content: attr(data-meaning);
+        position: absolute;
+        bottom: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        padding: 5px 8px;
+        border-radius: 5px;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        z-index: 1000;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 5px;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #00ff7f, #ffd700);
+        width: 0%;
+        transition: width 0.5s ease;
+      }
+
+      .stats {
+        text-align: center;
+        font-size: 0.9rem;
+        color: #add8e6;
+      }
+
+      .progress-section {
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .workspace-info {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+      }
+
+      .workspace-header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+      }
+
+      .workspace-kanji {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid #ffd700;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        cursor: move;
+        transition: all 0.3s ease;
+        user-select: none;
+        z-index: 1;
+      }
+
+      .workspace-kanji:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        background: rgba(255, 255, 255, 0.2);
+        z-index: 2;
+      }
+
+      .workspace-kanji.dragging {
+        opacity: 0.7;
+        transform: scale(1.1);
+        z-index: 10;
+      }
+
+      .workspace-kanji.drop-target {
+        border-color: #00ff7f;
+        background: rgba(0, 255, 127, 0.2);
+        animation: pulse 0.5s ease-in-out infinite alternate;
+      }
+
+      @keyframes pulse {
+        from {
+          box-shadow: 0 0 10px rgba(0, 255, 127, 0.5);
+        }
+        to {
+          box-shadow: 0 0 20px rgba(0, 255, 127, 0.8);
+        }
+      }
+
+      .result-display {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        z-index: 100;
+        pointer-events: none;
+      }
+
+      @keyframes discovery {
+        0% {
+          transform: scale(1) rotate(0deg);
+        }
+        50% {
+          transform: scale(1.2) rotate(180deg);
+        }
+        100% {
+          transform: scale(1) rotate(360deg);
+        }
+      }
+
+      .discovery-animation {
+        animation: discovery 1s ease-in-out;
+      }
+
+      .tooltip {
+        position: absolute;
+        bottom: -30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        padding: 5px 8px;
+        border-radius: 5px;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+        z-index: 1000;
+      }
+
+      .kanji-element:hover .tooltip {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="game-header">
+      <h1 class="game-title">漢字錬金術</h1>
+      <p class="game-subtitle">
+        Kanji Alchemy - Combine elemental radicals to discover new kanji
+      </p>
+    </header>
+
+    <div class="game-container">
+      <!-- Alchemy Workspace -->
+      <div class="alchemy-workspace" id="workspace">
+        <div class="workspace-header">
+          <h2 style="color: #ffd700; font-size: 1.5rem; margin-bottom: 10px">
+            🧪 Alchemy Sandbox
+          </h2>
+          <p style="color: #add8e6; font-size: 1rem; opacity: 0.8">
+            Drag kanji here and drop one onto another to combine them!
+          </p>
+        </div>
+
+        <div class="result-display" id="result-display" style="display: none">
+          <div class="result-kanji" id="result-kanji"></div>
+          <div class="result-meaning" id="result-meaning"></div>
+        </div>
+
+        <div class="workspace-info">
+          <p style="color: #add8e6; opacity: 0.6; font-size: 0.9rem">
+            💡 Tip: Right-click kanji in the sandbox to remove them
+          </p>
+        </div>
+      </div>
+
+      <!-- Elements Panel -->
+      <div class="elements-panel">
+        <h2 class="elements-title">Kanji Collection</h2>
+
+        <div class="progress-section">
+          <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="stats" id="stats">0 / 0 discovered</div>
+        </div>
+
+        <div class="element-section">
+          <div class="element-header nature-header">🌿 Nature</div>
+          <div class="element-grid" id="nature-elements"></div>
+        </div>
+
+        <div class="element-section">
+          <div class="element-header human-header">👤 Human</div>
+          <div class="element-grid" id="human-elements"></div>
+        </div>
+
+        <div class="element-section">
+          <div class="element-header time-header">⏰ Time</div>
+          <div class="element-grid" id="time-elements"></div>
+        </div>
+
+        <div class="element-section">
+          <div class="element-header objects-header">🔧 Objects</div>
+          <div class="element-grid" id="objects-elements"></div>
+        </div>
+
+        <div class="element-section">
+          <div class="element-header food-header">🌾 Food</div>
+          <div class="element-grid" id="food-elements"></div>
+        </div>
+
+        <div class="element-section">
+          <div
+            class="element-header"
+            style="background: rgba(255, 215, 0, 0.3); color: #ffd700"
+          >
+            ✨ Other Discoveries
+          </div>
+          <div class="element-grid" id="other-elements"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="kanji-alchemy.js"></script>
+  </body>
+</html>
